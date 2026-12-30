@@ -1,0 +1,24 @@
+{
+  "Name": "Bambu Status",
+  "Version": "1.0.0.0",
+  "Author": "bullworks-at",
+  "URL": "https://github.com/bullworks-at/BullDeck-bambu-status",
+  "Description": "Status eines Bambu-Lab-3D-Druckers aus dem Heimnetz: Fortschritt und Restzeit, Temperaturen, Zustand mit Farbe – und das Kamerabild als Vollbild am Tablet (BullDeck). Nur anzeigen, keine Cloud. Nur für Windows.",
+  "Icon": "imgs/plugin",
+  "Category": "Bambu Status",
+  "CategoryIcon": "imgs/plugin",
+  "CodePath": "BambuStatus.exe",
+  "PropertyInspectorPath": "pi.html",
+  "SDKVersion": 2,
+  "Software": { "MinimumVersion": "6.4" },
+  "OS": [ { "Platform": "windows", "MinimumVersion": "10" } ],
+  "Actions": [
+    { "UUID": "com.github.bullworks-at.bambustatus.status", "Name": "Druckerstatus", "Icon": "imgs/status",
+      "Tooltip": "Fortschritt und Restzeit, Temperaturen oder Zustand – Drücken schaltet um", "Controllers": [ "Keypad" ],
+      "States": [ { "Image": "imgs/key-status", "ShowTitle": false } ] },
+    { "UUID": "com.github.bullworks-at.bambustatus.camera", "Name": "Kamera (Vollbild am Tablet)", "Icon": "imgs/camera",
+      "BullDeckRequires": [ "fullscreen" ],
+      "Tooltip": "Kamerabild des Druckers als Vollbild am Tablet; nochmal drücken oder am Tablet tippen schließt", "Controllers": [ "Keypad" ],
+      "States": [ { "Image": "imgs/key-camera", "ShowTitle": false } ] }
+  ]
+}

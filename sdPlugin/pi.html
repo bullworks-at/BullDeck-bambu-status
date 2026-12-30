@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; padding: 14px 22px; background: transparent; color: #1D2025; font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  .f { margin-bottom: 12px; }
+  label.l { display: block; margin-bottom: 5px; color: #1D2025; font-weight: 600; font-size: 14px; }
+  input, select { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid #CDD1D7; border-radius: 6px; background: #fff; color: #1D2025; font: inherit; }
+  button { padding: 6px 14px; border: 1px solid #CDD1D7; border-radius: 6px; background: #fff; color: #1D2025; font: inherit; cursor: pointer; }
+  button.primary { background: #1D2025; color: #fff; border-color: #1D2025; }
+  .help { color: #5C6470; font-size: 14px; margin-top: 4px; }
+  .status { padding: 8px 10px; border: 1px solid #CDD1D7; border-radius: 6px; background: #fff; }
+  .status.ok { border-color: #2E7D32; }
+  .status.bad { border-color: #8A5A1F; color: #9A5B00; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<div class="f" id="showBox">
+  <label class="l" for="show">Anzeigen</label>
+  <select id="show">
+    <option value="progress">Fortschritt und Restzeit</option>
+    <option value="temps">Temperaturen (Düse / Bett)</option>
+    <option value="state">Zustand (Farbe: grün druckt, orange pausiert, blau fertig, rot Fehler)</option>
+  </select>
+  <div class="help">Drücken der Taste schaltet weiter.</div>
+</div>
+
+<div class="f" id="camBox" hidden>
+  <div class="help">Drücken öffnet das Kamerabild als Vollbild am Tablet, nochmal drücken oder am Tablet tippen schließt es. Mit aktueller Firmware liefert der Drucker das Bild nur im LAN-Modus mit Developer Mode – sonst steht dort ein Hinweis.</div>
+</div>
+
+<div class="f">
+  <label class="l" for="host">Drucker – IP-Adresse</label>
+  <input id="host" placeholder="z. B. 192.168.1.50" autocomplete="off">
+</div>
+<div class="f">
+  <label class="l" for="serial">Seriennummer</label>
+  <input id="serial" placeholder="am Drucker unter Einstellungen → Gerät" autocomplete="off">
+</div>
+<div class="f">
+  <label class="l" for="code">LAN-Zugangscode</label>
+  <input id="code" type="password" autocomplete="off">
+  <div class="help" id="codeHelp">Am Drucker unter Einstellungen → Netzwerk (WLAN). Wird verschlüsselt auf diesem PC gespeichert und nie angezeigt.</div>
+</div>
+<div class="f row">
+  <button class="primary" id="saveBtn">Speichern und verbinden</button>
+  <button id="pinBtn" title="Nur nötig, wenn der Drucker getauscht oder zurückgesetzt wurde">Zertifikat neu merken</button>
+</div>
+
+<div class="f">
+  <label class="l">Verbindung</label>
+  <div class="status" id="status">Wird abgefragt …</div>
+  <div class="help">Das Plugin spricht nur mit deinem Drucker im Heimnetz (verschlüsselt, Port 8883) und liest nur. Gilt für alle Tasten dieses Plugins.</div>
+</div>
+
+<script>
+let ws, ctx, action, settings = {};
+const $ = id => document.getElementById(id);
+const save = () => ws.send(JSON.stringify({ event: "setSettings", context: ctx, payload: settings }));
+const toPlugin = p => ws?.readyState === 1 && ws.send(JSON.stringify({ event: "sendToPlugin", context: ctx, action, payload: p }));
+
+$("show").onchange = e => { settings.show = e.target.value; save(); };
+$("saveBtn").onclick = () => {
+  toPlugin({ cmd: "config", host: $("host").value.trim(), serial: $("serial").value.trim(), code: $("code").value.trim() });
+  $("code").value = "";
+  $("status").textContent = "Verbinde …"; $("status").className = "status";
+};
+$("pinBtn").onclick = () => toPlugin({ cmd: "resetPin" });
+
+// Wird von Stream Deck / OpenDeck / BullDeck aufgerufen
+function connectElgatoStreamDeckSocket(port, uuid, registerEvent, info, actionInfo) {
+  ctx = uuid;
+  const ai = JSON.parse(actionInfo);
+  action = ai.action;
+  settings = ai.payload.settings || {};
+  const cam = action.endsWith(".camera");
+  $("showBox").hidden = cam; $("camBox").hidden = !cam;
+  $("show").value = settings.show || "progress";
+  ws = new WebSocket("ws://127.0.0.1:" + port);
+  ws.onopen = () => { ws.send(JSON.stringify({ event: registerEvent, uuid })); toPlugin({ cmd: "status" }); };
+  ws.onmessage = ev => {
+    const m = JSON.parse(ev.data);
+    if (m.event === "didReceiveSettings") { settings = m.payload.settings || {}; $("show").value = settings.show || "progress"; return; }
+    if (m.event === "sendToPropertyInspector" && m.payload?.type === "status") {
+      const p = m.payload;
+      $("status").textContent = p.text;
+      $("status").className = "status " + (p.ok ? "ok" : "bad");
+      if (document.activeElement !== $("host") && !$("host").value) $("host").value = p.host || "";
+      if (document.activeElement !== $("serial") && !$("serial").value) $("serial").value = p.serial || "";
+      $("code").placeholder = p.hasCode ? "gespeichert – leer lassen, um ihn zu behalten" : "";
+    }
+  };
+}
+</script>
+</body>
+</html>
