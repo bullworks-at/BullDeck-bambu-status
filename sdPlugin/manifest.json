@@ -1,6 +1,6 @@
 {
   "Name": "Bambu Status",
-  "Version": "1.0.1.0",
+  "Version": "1.0.2.0",
   "Author": "bullworks-at",
   "URL": "https://github.com/bullworks-at/BullDeck-bambu-status",
   "Description": "Status eines Bambu-Lab-3D-Druckers aus dem Heimnetz: Fortschritt und Restzeit, Temperaturen, Zustand mit Farbe – und das Kamerabild als Vollbild am Tablet (BullDeck). Nur anzeigen, keine Cloud. Nur für Windows.",
